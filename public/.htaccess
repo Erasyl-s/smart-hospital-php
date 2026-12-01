@@ -1,0 +1,21 @@
+# Настройки Apache (на хостинге InfinityFree). Локальный сервер php -S этот файл не читает.
+
+# Не показывать список файлов в папках без index-файла
+Options -Indexes
+
+# Запрещаем доступ к служебным файлам (.htaccess, .gitkeep и т.п.)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+
+# Все запросы /api/... отдаём фронт-контроллеру index.php
+RewriteRule ^api/ index.php [L,QSA]
+
+# Заголовки безопасности (если на хостинге включён mod_headers)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "same-origin"
+</IfModule>

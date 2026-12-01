@@ -7,6 +7,18 @@
 
 > Черновик. README будет дополнен: возможности, ссылка на сайт, скриншоты.
 
+## API (готово)
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/api/auth/csrf` | CSRF-токен для форм до входа |
+| POST | `/api/auth/register` | регистрация пациента (сразу вход) |
+| POST | `/api/auth/login` | вход по ИИН / логину |
+| POST | `/api/auth/logout` | выход |
+| GET | `/api/auth/me` | текущий пользователь с профилем + CSRF-токен |
+
+Все POST/PATCH/DELETE требуют заголовок `X-CSRF-Token`.
+
 ## Структура
 
 ```
@@ -32,6 +44,8 @@ docs/      ER-диаграмма, отчёт
 4. Скопировать `config.example.php` в `config.local.php` и указать доступ к БД.
 5. Запустить сервер: `php -S localhost:8000 -t public`.
 
+Деплой на InfinityFree — [docs/deploy.md](docs/deploy.md).
+
 Тестовые данные можно пересоздать: `php scripts/make_seed.php` (перезапишет `sql/seed.sql`).
 Даты приёмов в seed.sql считаются от дня импорта, поэтому перед демонстрацией его стоит импортировать заново.
 
@@ -47,8 +61,8 @@ docs/      ER-диаграмма, отчёт
 
 ## База данных
 
-9 таблиц: `users`, `departments`, `doctors`, `doctor_schedules`, `patients`, `appointments`,
-`medical_records`, `diagnoses`, `prescriptions`.
+10 таблиц: `users`, `departments`, `doctors`, `doctor_schedules`, `patients`, `appointments`,
+`medical_records`, `diagnoses`, `prescriptions` и служебная `login_attempts` (ограничение подбора пароля).
 
 ![ER-диаграмма](docs/er-diagram.png)
 

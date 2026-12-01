@@ -43,6 +43,7 @@ public/                 корень сайта (document root на хостин
   login.html, patient.html, doctor.html, admin.html
   css/, js/
 src/
+  bootstrap.php         подключение файлов, настройки PHP, обработчик ошибок, старт сессии
   config.php            чтение настроек (config.local.php, не в git)
   db.php                PDO-подключение
   router.php            простой роутер (метод + путь → обработчик)
@@ -75,10 +76,12 @@ config.example.php      пример настроек (в git)
 - `patients` — id, user_id (FK, UNIQUE), full_name (FULLTEXT или INDEX для поиска), iin CHAR(12) UNIQUE,
   birth_date, gender ENUM('M','F'), blood_type, phone, email, address, allergies (TEXT)
 - `appointments` — id, patient_id (FK), doctor_id (FK), starts_at DATETIME, status ENUM('booked','done','cancelled'),
-  reason, created_at; **UNIQUE (doctor_id, starts_at)** — защита от двойной записи
+  reason, created_at, active_slot (вычисляемый: NULL у отменённых); **UNIQUE (doctor_id, active_slot)** и
+  (patient_id, active_slot) — защита от двойной записи, отменённая запись слот не занимает
 - `medical_records` — id, patient_id (FK), doctor_id (FK), appointment_id (FK, UNIQUE, NULL), visit_date, complaints
 - `diagnoses` — id, record_id (FK ON DELETE CASCADE), icd_code, title, is_primary
 - `prescriptions` — id, record_id (FK ON DELETE CASCADE), drug, dose, per_day, days
+- `login_attempts` — id, login, ip, attempted_at — неудачные входы (лимит: 5 на логин+IP, 20 на IP за 15 минут)
 
 Запись к врачу и создание визита — в **транзакции** (`beginTransaction` / `commit` / `rollBack`):
 - запись: проверить, что слот входит в расписание врача, в будущем и свободен, затем INSERT;

@@ -93,4 +93,12 @@ erDiagram
         tinyint per_day
         smallint days
     }
+    login_attempts {
+        int id PK
+        varchar login "без FK: считаются и несуществующие логины"
+        varchar ip "INDEX с attempted_at"
+        datetime attempted_at
+    }
 ```
+
+`login_attempts` — служебная таблица для ограничения подбора пароля, со связями не участвует.

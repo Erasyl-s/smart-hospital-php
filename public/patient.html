@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кабинет пациента — Smart Hospital</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/theme.js"></script>
+</head>
+<body>
+  <!-- Временная страница (день 2): проверяет вход и роль, показывает шапку с кнопкой «Выйти».
+       Полноценный кабинет появится на следующих этапах. -->
+  <header class="topbar">
+    <div class="brand">Smart Hospital<span>Кабинет пациента</span></div>
+    <div class="userbox" id="userbox"></div>
+  </header>
+  <main class="container">
+    <section class="card">
+      <h2>Кабинет пациента</h2>
+      <p class="muted">Раздел в разработке.</p>
+    </section>
+  </main>
+  <script src="/js/common.js"></script>
+  <script>initPage('patient').catch(() => { /* перенаправление на вход или свою страницу */ });</script>
+</body>
+</html>

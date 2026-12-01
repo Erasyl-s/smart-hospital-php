@@ -8,8 +8,7 @@ function config(): array
     if ($config === null) {
         $path = __DIR__ . '/../config.local.php';
         if (!is_file($path)) {
-            http_response_code(500);
-            exit('Не найден config.local.php — скопируйте config.example.php и заполните настройки.');
+            throw new RuntimeException('Не найден config.local.php — скопируйте config.example.php и заполните настройки.');
         }
         $config = require $path;
     }

@@ -11,6 +11,7 @@ SET NAMES utf8mb4;
 -- иначе DROP упадёт из-за связей между таблицами (в т.ч. циклической departments ↔ doctors).
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS prescriptions;
 DROP TABLE IF EXISTS diagnoses;
 DROP TABLE IF EXISTS medical_records;
@@ -198,4 +199,18 @@ CREATE TABLE prescriptions (
     CONSTRAINT fk_prescriptions_record FOREIGN KEY (record_id) REFERENCES medical_records (id) ON DELETE CASCADE,
     CONSTRAINT chk_prescriptions_per_day CHECK (per_day BETWEEN 1 AND 6),
     CONSTRAINT chk_prescriptions_days CHECK (days BETWEEN 1 AND 365)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Неудачные попытки входа — для ограничения подбора пароля.
+-- Внешнего ключа на users нет специально: попытки с несуществующими логинами тоже считаются.
+-- Записи старше суток удаляются автоматически (src/auth.php).
+-- ---------------------------------------------------------------------------
+CREATE TABLE login_attempts (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    login        VARCHAR(50)  NOT NULL,
+    ip           VARCHAR(45)  NOT NULL,                -- 45 символов хватает и для IPv6
+    attempted_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_attempts_ip_time (ip, attempted_at)         -- подсчёт попыток с IP за 15 минут
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;

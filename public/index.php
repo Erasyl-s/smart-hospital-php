@@ -31,6 +31,8 @@ try {
 
     $router = new Router();
     auth_routes($router);
+    doctors_routes($router);
+    appointments_routes($router);
 
     send_json($router->dispatch($method, $path), http_response_code() ?: 200);
 } catch (HttpError $e) {

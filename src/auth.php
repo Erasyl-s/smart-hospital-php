@@ -112,6 +112,28 @@ function require_role(string ...$roles): array
     return $user;
 }
 
+// Требует роль «пациент» и возвращает id его профиля в таблице patients
+function require_patient_id(): int
+{
+    $user = require_role('patient');
+    $id = query('SELECT id FROM patients WHERE user_id = ?', [$user['id']])->fetchColumn();
+    if ($id === false) {
+        throw new HttpError(403, 'Профиль пациента не найден');
+    }
+    return (int) $id;
+}
+
+// Требует роль «врач» и возвращает id его профиля в таблице doctors
+function require_doctor_id(): int
+{
+    $user = require_role('doctor');
+    $id = query('SELECT id FROM doctors WHERE user_id = ?', [$user['id']])->fetchColumn();
+    if ($id === false) {
+        throw new HttpError(403, 'Профиль врача не найден');
+    }
+    return (int) $id;
+}
+
 // ---------- CSRF ----------
 // CSRF — атака, когда чужой сайт заставляет браузер жертвы отправить запрос на наш сайт
 // (cookie сессии браузер приложит сам). Защита: каждый изменяющий запрос должен содержать

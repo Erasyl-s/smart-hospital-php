@@ -16,6 +16,13 @@
 | POST | `/api/auth/login` | вход по ИИН / логину |
 | POST | `/api/auth/logout` | выход |
 | GET | `/api/auth/me` | текущий пользователь с профилем + CSRF-токен |
+| GET | `/api/doctors/specialties` | специальности |
+| GET | `/api/doctors?specialty=` | врачи (фильтр по специальности) |
+| GET | `/api/doctors/{id}/slots?date=` | свободное время врача на дату |
+| POST | `/api/appointments` | пациент: запись к врачу (транзакция) |
+| GET | `/api/appointments/my` | пациент: предстоящие записи и история |
+| PATCH | `/api/appointments/{id}/cancel` | пациент: отмена своей записи |
+| GET | `/api/appointments/today` | врач: записи на сегодня |
 
 Все POST/PATCH/DELETE требуют заголовок `X-CSRF-Token`.
 

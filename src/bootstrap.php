@@ -11,6 +11,8 @@ require __DIR__ . '/router.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/validate.php';
 require __DIR__ . '/modules/auth.php';
+require __DIR__ . '/modules/doctors.php';
+require __DIR__ . '/modules/appointments.php';
 
 date_default_timezone_set(config()['timezone'] ?? 'Asia/Almaty');
 

@@ -80,6 +80,20 @@ function validate_iin_matches(string $iin, string $birthDate, string $gender): ?
     return null;
 }
 
+// Целое число в диапазоне [min, max] или null. Принимает число 5 и строку "5", но не 5.5 и не "5abc".
+function int_in_range(mixed $value, int $min, int $max): ?int
+{
+    $int = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
+    return $int === false ? null : $int;
+}
+
+// Дата-время в формате ГГГГ-ММ-ДД ЧЧ:ММ:СС, существующее в календаре
+function is_valid_datetime(string $value): bool
+{
+    $d = DateTime::createFromFormat('!Y-m-d H:i:s', $value);
+    return $d !== false && $d->format('Y-m-d H:i:s') === $value;
+}
+
 // Дата в формате ГГГГ-ММ-ДД, существующая в календаре (не 2025-02-30)
 function is_valid_date(string $date): bool
 {

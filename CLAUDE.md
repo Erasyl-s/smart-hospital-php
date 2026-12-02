@@ -42,6 +42,7 @@ public/                 корень сайта (document root на хостин
   .htaccess             переписывание /api/* на index.php
   login.html, patient.html, doctor.html, admin.html
   css/, js/
+  vendor/               сторонние библиотеки (Chart.js), GitHub не считает их в статистике языков
 src/
   bootstrap.php         подключение файлов, настройки PHP, обработчик ошибок, старт сессии
   config.php            чтение настроек (config.local.php, не в git)
@@ -63,6 +64,7 @@ sql/
   seed.sql              тестовые данные (или scripts/seed.php)
 docs/
   er-diagram.png        ER-диаграмма
+  deploy.md             инструкция по деплою на InfinityFree
   report-kk.docx        итоговый отчёт (позже)
 config.example.php      пример настроек (в git)
 ```

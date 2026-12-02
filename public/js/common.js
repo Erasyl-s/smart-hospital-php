@@ -104,6 +104,16 @@ const $ = (id) => document.getElementById(id);
 const empty = (text) => h('div', { class: 'empty' }, text);
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// «Схлопывает» частые вызовы: fn выполнится через ms после последнего вызова.
+// Нужно для поиска по мере ввода — запрос уходит, когда человек перестал печатать.
+function debounce(fn, ms) {
+  let timer = null;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
 // ---------- Уведомления ----------
 function toast(text, type = 'ok') {
   let box = document.querySelector('.toast-box');
@@ -133,15 +143,21 @@ function action(fn) {
 
 // Показать ошибки сервера по полям формы: подсветить поле и вывести текст под ним.
 // Имена полей формы совпадают с именами полей API (full_name, iin, ...).
+// Возвращает ошибки, для которых в форме нет поля (например, «schedule.1») — их покажем отдельно.
 function showFieldErrors(form, details = {}) {
   form.querySelectorAll('.field-error').forEach((el) => el.remove());
   form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  const unmatched = [];
   for (const [name, message] of Object.entries(details)) {
     const input = form.elements[name];
-    if (!input) continue;
+    if (!input || !input.closest('.field')) {
+      unmatched.push(message);
+      continue;
+    }
     input.setAttribute('aria-invalid', 'true');
-    input.closest('.field')?.append(h('div', { class: 'field-error' }, message));
+    input.closest('.field').append(h('div', { class: 'field-error' }, message));
   }
+  return unmatched;
 }
 
 // ---------- Форматирование ----------
@@ -230,8 +246,8 @@ function submitForm(form, fn) {
     try {
       await fn(Object.fromEntries(new FormData(form).entries()));
     } catch (err) {
-      showFieldErrors(form, err.details);
-      toast(err.message, 'error');
+      const unmatched = showFieldErrors(form, err.details);
+      toast(unmatched.length ? `${err.message}: ${unmatched.join('; ')}` : err.message, 'error');
     } finally {
       button.disabled = false;
     }

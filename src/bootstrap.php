@@ -15,6 +15,8 @@ require __DIR__ . '/modules/doctors.php';
 require __DIR__ . '/modules/appointments.php';
 require __DIR__ . '/modules/patients.php';
 require __DIR__ . '/modules/records.php';
+require __DIR__ . '/modules/departments.php';
+require __DIR__ . '/modules/stats.php';
 
 date_default_timezone_set(config()['timezone'] ?? 'Asia/Almaty');
 

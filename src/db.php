@@ -40,3 +40,9 @@ function is_duplicate_error(PDOException $e): bool
 {
     return ($e->errorInfo[1] ?? null) === 1062;
 }
+
+// Ошибка «на запись ссылаются другие таблицы» (внешний ключ ON DELETE RESTRICT)? Код MySQL 1451.
+function is_foreign_key_error(PDOException $e): bool
+{
+    return ($e->errorInfo[1] ?? null) === 1451;
+}

@@ -63,3 +63,24 @@ function is_https(): bool
         || ($_SERVER['SERVER_PORT'] ?? null) == 443
         || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 }
+
+// Шаблон для поиска через LIKE: '%текст%'.
+// Символы % и _ в LIKE — подстановочные (любая строка / любой символ), поэтому во введённом
+// тексте их экранируем: иначе поиск по «%» нашёл бы всех, а «_» — любой символ.
+function like_pattern(string $text): string
+{
+    return '%' . addcslashes($text, '%_\\') . '%';
+}
+
+// Логическое значение из JSON: true/false (а также 1/0). Иначе null.
+function bool_field(array $body, string $name): ?bool
+{
+    $value = $body[$name] ?? null;
+    if (is_bool($value)) {
+        return $value;
+    }
+    if ($value === 1 || $value === 0) {
+        return (bool) $value;
+    }
+    return null;
+}

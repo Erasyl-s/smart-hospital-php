@@ -3,24 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Панель администратора — Smart Hospital</title>
+  <title>Администрирование — Smart Hospital</title>
   <link rel="stylesheet" href="/css/style.css">
+  <!-- Тема и размер текста — до отрисовки страницы, чтобы не было мигания -->
   <script src="/js/theme.js"></script>
 </head>
 <body>
-  <!-- Временная страница (день 2): проверяет вход и роль, показывает шапку с кнопкой «Выйти».
-       Полноценный кабинет появится на следующих этапах. -->
   <header class="topbar">
-    <div class="brand">Smart Hospital<span>Панель администратора</span></div>
+    <div class="brand">Smart Hospital<span>Администрирование</span></div>
     <div class="userbox" id="userbox"></div>
   </header>
+
   <main class="container">
-    <section class="card">
-      <h2>Панель администратора</h2>
-      <p class="muted">Раздел в разработке.</p>
+    <div class="tabs">
+      <button class="tab active" data-tab="stats-tab">Статистика</button>
+      <button class="tab" data-tab="users-tab">Пользователи</button>
+      <button class="tab" data-tab="doctors-tab">Врачи</button>
+      <button class="tab" data-tab="departments-tab">Отделения</button>
+    </div>
+
+    <!-- Статистика: агрегатные SQL-запросы -->
+    <section id="stats-tab">
+      <div class="row" style="margin-bottom:12px">
+        <label for="stats-days" style="margin:0">Период:</label>
+        <select id="stats-days" style="width:auto">
+          <option value="7">7 дней</option>
+          <option value="30" selected>30 дней</option>
+          <option value="90">90 дней</option>
+        </select>
+      </div>
+      <div class="grid grid-4" id="kpis" style="margin-bottom:20px"></div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>Загрузка врачей</h2>
+          <div class="chart-box"><canvas id="load-chart" aria-label="Загрузка врачей"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>Топ-10 диагнозов</h2>
+          <div class="chart-box"><canvas id="diagnoses-chart" aria-label="Топ-10 диагнозов"></canvas></div>
+        </div>
+        <div class="card span-2">
+          <h2>Записи по отделениям</h2>
+          <div id="departments-stats" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Пользователи: поиск, фильтры, блокировка, удаление -->
+    <section id="users-tab" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Пользователи</h2>
+          <div class="row">
+            <input id="user-search" type="search" placeholder="Логин или ФИО" maxlength="100" style="width:200px" aria-label="Поиск по логину или ФИО">
+            <select id="role-filter" style="width:auto" aria-label="Роль">
+              <option value="">Все роли</option>
+              <option value="admin">Администраторы</option>
+              <option value="doctor">Врачи</option>
+              <option value="patient">Пациенты</option>
+            </select>
+            <select id="status-filter" style="width:auto" aria-label="Статус">
+              <option value="">Любой статус</option>
+              <option value="active">Активные</option>
+              <option value="blocked">Заблокированные</option>
+            </select>
+          </div>
+        </div>
+        <div id="users" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- Врачи: список, добавление, редактирование, удаление -->
+    <section id="doctors-tab" class="hidden">
+      <div class="grid grid-3">
+        <div class="card span-2">
+          <h2>Врачи</h2>
+          <div id="doctors" class="table-wrap"></div>
+        </div>
+        <form class="card" id="doctor-form">
+          <h2 id="doctor-form-title">Добавить врача</h2>
+          <div class="field"><label for="d-full_name">ФИО</label><input id="d-full_name" name="full_name" required minlength="2" maxlength="150"></div>
+          <div class="field"><label for="d-specialty">Специальность</label><input id="d-specialty" name="specialty" required minlength="3" maxlength="100" placeholder="например, кардиолог"></div>
+          <div class="grid grid-2" style="gap:12px">
+            <div class="field"><label for="d-department_id">Отделение</label><select id="d-department_id" name="department_id"></select></div>
+            <div class="field"><label for="d-cabinet">Кабинет</label><input id="d-cabinet" name="cabinet" maxlength="10"></div>
+          </div>
+          <div id="doctor-credentials">
+            <div class="field"><label for="d-login">Логин</label><input id="d-login" name="login" required pattern="[a-zA-Z0-9._\-]{3,50}" maxlength="50" autocomplete="off" title="3–50 символов: латинские буквы, цифры, точка, дефис"></div>
+            <div class="field"><label for="d-password">Пароль: от 8 символов, буквы и цифры</label><input id="d-password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div>
+          </div>
+          <div class="field">
+            <label for="d-slot">Длительность приёма</label>
+            <select id="d-slot" name="slot_minutes">
+              <option value="15">15 минут</option>
+              <option value="20">20 минут</option>
+              <option value="30" selected>30 минут</option>
+              <option value="45">45 минут</option>
+              <option value="60">60 минут</option>
+            </select>
+          </div>
+          <label>Расписание</label>
+          <div id="schedule"></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="submit" id="doctor-submit">Создать</button>
+            <button class="btn btn-outline hidden" type="button" id="doctor-cancel">Отмена</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Отделения: CRUD -->
+    <section id="departments-tab" class="hidden">
+      <div class="grid grid-3">
+        <div class="card span-2">
+          <h2>Отделения</h2>
+          <div id="departments" class="table-wrap"></div>
+        </div>
+        <form class="card" id="department-form">
+          <h2>Новое отделение</h2>
+          <div class="field"><label for="dep-name">Название</label><input id="dep-name" name="name" required minlength="2" maxlength="100"></div>
+          <button class="btn" type="submit">Создать</button>
+          <p class="small muted">Заведующего можно назначить после того, как в отделение добавят врачей.</p>
+        </form>
+      </div>
     </section>
   </main>
+
+  <script src="/vendor/chart.umd.min.js"></script>
   <script src="/js/common.js"></script>
-  <script>initPage('admin').catch(() => { /* перенаправление на вход или свою страницу */ });</script>
+  <script src="/js/admin.js"></script>
 </body>
 </html>

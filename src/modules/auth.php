@@ -12,6 +12,11 @@ function auth_routes(Router $router): void
     $router->post('/api/auth/logout', 'auth_logout');
     $router->get('/api/auth/me', 'auth_me');
     $router->patch('/api/auth/password', 'auth_change_password');
+
+    // Управление пользователями — только администратор
+    $router->get('/api/users', 'users_list');
+    $router->patch('/api/users/{id}/block', 'users_block');
+    $router->delete('/api/users/{id}', 'users_delete');
 }
 
 // Хеш-заглушка для входа с несуществующим логином. Проверка пароля по ней занимает
@@ -195,3 +200,107 @@ function user_with_profile(array $user): array
     }
     return $user + ['profile' => $profile];
 }
+
+// ---------- Пользователи (администратор) ----------
+
+// GET /api/users?role=doctor&q=ахмет&status=blocked — список пользователей с поиском и фильтрами.
+// q ищет по логину и ФИО (ФИО берётся из профиля пациента или врача).
+function users_list(array $params): array
+{
+    require_role('admin');
+    $role = (string) ($_GET['role'] ?? '');
+    $status = (string) ($_GET['status'] ?? '');
+    $q = trim((string) ($_GET['q'] ?? ''));
+
+    // Условия собираем списком, а значения — отдельным массивом параметров.
+    // В текст SQL попадают только наши фиксированные куски, введённое пользователем — только через «?».
+    $where = [];
+    $args = [];
+    if ($role !== '') {
+        if (!in_array($role, ['patient', 'doctor', 'admin'], true)) {
+            throw new HttpError(422, 'Неизвестная роль');
+        }
+        $where[] = 'u.role = ?';
+        $args[] = $role;
+    }
+    if ($status === 'blocked' || $status === 'active') {
+        $where[] = 'u.is_blocked = ?';
+        $args[] = $status === 'blocked' ? 1 : 0;
+    }
+    if ($q !== '') {
+        if (mb_strlen($q) > 100) {
+            throw new HttpError(422, 'Слишком длинный поисковый запрос');
+        }
+        $where[] = '(u.login LIKE ? OR p.full_name LIKE ? OR d.full_name LIKE ?)';
+        $pattern = like_pattern($q);
+        array_push($args, $pattern, $pattern, $pattern);
+    }
+
+    $sql = 'SELECT u.id, u.login, u.role, u.is_blocked, u.created_at,
+                   COALESCE(p.full_name, d.full_name) AS full_name
+              FROM users u
+              LEFT JOIN patients p ON p.user_id = u.id
+              LEFT JOIN doctors d ON d.user_id = u.id'
+         . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+         . ' ORDER BY u.role, full_name, u.login
+             LIMIT 200';
+    $users = query($sql, $args)->fetchAll();
+    foreach ($users as &$user) {
+        $user['is_blocked'] = (bool) $user['is_blocked'];
+    }
+    unset($user);
+    return ['users' => $users];
+}
+
+// PATCH /api/users/{id}/block — заблокировать / разблокировать. Тело: { blocked: true | false }
+function users_block(array $params): array
+{
+    $admin = require_role('admin');
+    $id = (int) $params['id'];
+    $blocked = bool_field(read_json_body(), 'blocked');
+    if ($blocked === null) {
+        throw new HttpError(422, 'Укажите blocked: true или false');
+    }
+    if ($id === $admin['id']) {
+        throw new HttpError(409, 'Нельзя заблокировать самого себя');
+    }
+    $updated = query('UPDATE users SET is_blocked = ? WHERE id = ?', [$blocked ? 1 : 0, $id])->rowCount();
+    // rowCount = 0 и когда пользователя нет, и когда статус уже такой — различаем
+    if ($updated === 0 && !query('SELECT 1 FROM users WHERE id = ?', [$id])->fetchColumn()) {
+        throw new HttpError(404, 'Пользователь не найден');
+    }
+    // Заблокированный пользователь будет выкинут из системы при следующем же запросе:
+    // current_user() проверяет is_blocked в БД на каждом запросе
+    return ['ok' => true, 'blocked' => $blocked];
+}
+
+// DELETE /api/users/{id} — удалить учётную запись.
+// Профиль пациента / врача удаляется вместе с ней (ON DELETE CASCADE), но если у него есть
+// записи на приём или визиты, база не даст удалить (ON DELETE RESTRICT) — медицинская история не теряется.
+function users_delete(array $params): array
+{
+    $admin = require_role('admin');
+    $id = (int) $params['id'];
+    if ($id === $admin['id']) {
+        throw new HttpError(409, 'Нельзя удалить самого себя');
+    }
+    delete_user($id);
+    return ['ok' => true];
+}
+
+// Удаление пользователя с понятной ошибкой, если мешает история. Используется и при удалении врача.
+function delete_user(int $userId): void
+{
+    try {
+        $deleted = query('DELETE FROM users WHERE id = ?', [$userId])->rowCount();
+    } catch (PDOException $e) {
+        if (is_foreign_key_error($e)) {
+            throw new HttpError(409, 'Нельзя удалить: у пользователя есть записи на приём или медкарта. Заблокируйте его вместо удаления.');
+        }
+        throw $e;
+    }
+    if ($deleted === 0) {
+        throw new HttpError(404, 'Пользователь не найден');
+    }
+}
+

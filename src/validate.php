@@ -147,3 +147,22 @@ function validate_password(string $password): ?string
     }
     return null;
 }
+
+// Логин сотрудника: 3–50 символов, латиница в нижнем регистре, цифры, точка, дефис, подчёркивание.
+// Только из цифр нельзя — такие логины у пациентов (ИИН).
+function validate_login(string $login): ?string
+{
+    if (!preg_match('/^[a-z0-9._-]{3,50}$/', $login)) {
+        return 'Логин: 3–50 символов — латинские буквы, цифры, точка, дефис';
+    }
+    if (ctype_digit($login)) {
+        return 'Логин не может состоять только из цифр';
+    }
+    return null;
+}
+
+// Время в формате ЧЧ:ММ (00:00–23:59)
+function is_valid_time(string $time): bool
+{
+    return (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time);
+}

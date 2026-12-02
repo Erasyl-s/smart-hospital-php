@@ -3,9 +3,13 @@
 let currentPatient = null;    // открытая карточка
 let visitAppointment = null;  // приём, к которому относится форма визита (или null)
 
-// ---------- Записи на сегодня ----------
+// ---------- Записи за день (фильтр по дате и статусу) ----------
 async function loadToday() {
-  const { appointments } = await api.get('/api/appointments/today');
+  const date = $('appt-date').value || todayISO();
+  const params = new URLSearchParams({ date });
+  if ($('appt-status').value) params.set('status', $('appt-status').value);
+  const { appointments } = await api.get(`/api/appointments/doctor?${params}`);
+  render('appointments-title', date === todayISO() ? 'Записи на сегодня' : `Записи на ${fmt.date(date)}`);
   render('today', appointments.length
     ? h('table', {},
       h('thead', {}, h('tr', {}, h('th', {}, 'Время'), h('th', {}, 'Пациент'), h('th', {}, 'Статус'), h('th', {}))),
@@ -18,21 +22,26 @@ async function loadToday() {
         h('td', {}, a.status === 'booked'
           ? h('button', { class: 'btn btn-sm', onclick: action(() => startVisit(a)) }, 'Провести приём')
           : null)))))
-    : empty('На сегодня записей нет'));
+    : empty('Записей нет'));
 }
 
 // ---------- Мои пациенты ----------
+let patientsRequest = 0; // номер последнего запроса: показываем ответ только на него (см. admin.js)
+
 async function loadPatients() {
-  const { patients } = await api.get('/api/patients/my');
+  const requestId = ++patientsRequest;
+  const q = $('patient-search').value.trim();
+  const { patients } = await api.get(`/api/patients/my${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+  if (requestId !== patientsRequest) return;
   render('patients', patients.length
     ? h('table', {},
       h('thead', {}, h('tr', {}, h('th', {}, 'ФИО'), h('th', {}, 'Возраст'), h('th', {}, 'Визитов'), h('th', {}, 'Последний визит'))),
       h('tbody', {}, patients.map((p) => h('tr', { class: 'clickable', onclick: action(() => openPatient(p.id)) },
-        h('td', {}, p.full_name),
+        h('td', {}, p.full_name, h('div', { class: 'small muted' }, `ИИН ${p.iin}`)),
         h('td', {}, fmt.age(p.birth_date)),
         h('td', {}, p.visits),
         h('td', {}, p.last_visit ? fmt.date(p.last_visit) : '—')))))
-    : empty('Пациентов пока нет'));
+    : empty(q ? 'Никого не найдено' : 'Пациентов пока нет'));
 }
 
 // ---------- Карточка пациента ----------
@@ -159,6 +168,13 @@ async function saveVisit(event) {
   $('add-diagnosis').addEventListener('click', () => $('diagnoses').append(diagnosisRow()));
   $('add-prescription').addEventListener('click', () => $('prescriptions').append(prescriptionRow()));
   $('visit-form').addEventListener('submit', action(saveVisit));
+
+  // Фильтры записей и поиск пациентов
+  $('appt-date').value = todayISO();
+  $('appt-date').addEventListener('change', action(loadToday));
+  $('appt-status').addEventListener('change', action(loadToday));
+  $('appt-today').addEventListener('click', () => { $('appt-date').value = todayISO(); action(loadToday)(); });
+  $('patient-search').addEventListener('input', debounce(action(loadPatients), 300));
 
   await Promise.all([loadToday(), loadPatients()]).catch((err) => toast(err.message, 'error'));
 })().catch(() => { /* перенаправление на вход или свою страницу */ });

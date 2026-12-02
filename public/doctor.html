@@ -16,7 +16,19 @@
 
   <main class="container grid grid-2">
     <section class="card span-2">
-      <h2>Записи на сегодня</h2>
+      <div class="card-header">
+        <h2 id="appointments-title">Записи на сегодня</h2>
+        <div class="row">
+          <input id="appt-date" type="date" style="width:auto" aria-label="Дата">
+          <select id="appt-status" style="width:auto" aria-label="Статус">
+            <option value="">Все статусы</option>
+            <option value="booked">Запланированные</option>
+            <option value="done">Состоявшиеся</option>
+            <option value="cancelled">Отменённые</option>
+          </select>
+          <button class="btn btn-outline btn-sm" type="button" id="appt-today">Сегодня</button>
+        </div>
+      </div>
       <div id="today" class="table-wrap"></div>
     </section>
 
@@ -54,7 +66,10 @@
     </section>
 
     <section class="card span-2">
-      <h2>Мои пациенты</h2>
+      <div class="card-header">
+        <h2>Мои пациенты</h2>
+        <input id="patient-search" type="search" placeholder="ФИО или ИИН" maxlength="100" style="max-width:260px" aria-label="Поиск пациента по ФИО или ИИН">
+      </div>
       <div id="patients" class="table-wrap"></div>
     </section>
   </main>

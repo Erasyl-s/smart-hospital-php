@@ -44,21 +44,35 @@ function patients_update_me(array $params): array
     return ['patient' => patient_by_id($patientId)];
 }
 
-// GET /api/patients/my — пациенты врача: все, кто записывался к нему или был на приёме,
-// с числом визитов и датой последнего визита
+// GET /api/patients/my?q=ахмет — пациенты врача: все, кто записывался к нему или был на приёме,
+// с числом визитов и датой последнего визита. q — поиск по ФИО или началу ИИН.
 function patients_of_doctor(array $params): array
 {
     $doctorId = require_doctor_id();
+    $q = trim((string) ($_GET['q'] ?? ''));
+    if (mb_strlen($q) > 100) {
+        throw new HttpError(422, 'Слишком длинный поисковый запрос');
+    }
+
+    $search = '';
+    $args = [$doctorId, $doctorId, $doctorId];
+    if ($q !== '') {
+        // ФИО — вхождение в любом месте, ИИН — по началу (так удобнее искать по дате рождения)
+        $search = ' AND (p.full_name LIKE ? OR p.iin LIKE ?)';
+        $args[] = like_pattern($q);
+        $args[] = addcslashes($q, '%_\\') . '%';
+    }
     $rows = query(
-        'SELECT p.id, p.full_name, p.birth_date, p.gender,
+        'SELECT p.id, p.full_name, p.iin, p.birth_date, p.gender,
                 COUNT(r.id) AS visits, MAX(r.visit_date) AS last_visit
            FROM patients p
            LEFT JOIN medical_records r ON r.patient_id = p.id AND r.doctor_id = ?
-          WHERE p.id IN (SELECT patient_id FROM appointments WHERE doctor_id = ?)
-             OR p.id IN (SELECT patient_id FROM medical_records WHERE doctor_id = ?)
-          GROUP BY p.id, p.full_name, p.birth_date, p.gender
+          WHERE (p.id IN (SELECT patient_id FROM appointments WHERE doctor_id = ?)
+                 OR p.id IN (SELECT patient_id FROM medical_records WHERE doctor_id = ?))'
+        . $search . '
+          GROUP BY p.id, p.full_name, p.iin, p.birth_date, p.gender
           ORDER BY p.full_name',
-        [$doctorId, $doctorId, $doctorId]
+        $args
     )->fetchAll();
     foreach ($rows as &$row) {
         $row['visits'] = (int) $row['visits'];

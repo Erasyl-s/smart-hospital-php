@@ -9,7 +9,7 @@ function appointments_routes(Router $router): void
     $router->post('/api/appointments', 'appointments_create');
     $router->get('/api/appointments/my', 'appointments_my');
     $router->patch('/api/appointments/{id}/cancel', 'appointments_cancel');
-    $router->get('/api/appointments/today', 'appointments_today');
+    $router->get('/api/appointments/doctor', 'appointments_doctor');
 }
 
 // POST /api/appointments — пациент записывается к врачу.
@@ -147,21 +147,33 @@ function appointments_cancel(array $params): array
     return ['appointment' => appointment_by_id($id)];
 }
 
-// GET /api/appointments/today — записи врача на сегодня
-function appointments_today(array $params): array
+// GET /api/appointments/doctor?date=2026-12-02&status=booked — записи врача за день
+// с фильтром по статусу. Без даты — сегодня, без статуса — все статусы.
+function appointments_doctor(array $params): array
 {
     $doctorId = require_doctor_id();
-    $today = date('Y-m-d');
-    $rows = query(
-        "SELECT a.id, a.starts_at, a.status, a.reason,
-                p.id AS patient_id, p.full_name AS patient_name, p.birth_date, p.gender
-           FROM appointments a
-           JOIN patients p ON p.id = a.patient_id
-          WHERE a.doctor_id = ? AND a.starts_at BETWEEN ? AND ? AND a.status <> 'cancelled'
-          ORDER BY a.starts_at",
-        [$doctorId, "$today 00:00:00", "$today 23:59:59"]
-    )->fetchAll();
-    return ['appointments' => $rows];
+    $date = (string) ($_GET['date'] ?? date('Y-m-d'));
+    $status = (string) ($_GET['status'] ?? '');
+    if (!is_valid_date($date)) {
+        throw new HttpError(422, 'Укажите дату в формате ГГГГ-ММ-ДД');
+    }
+
+    $sql = 'SELECT a.id, a.starts_at, a.status, a.reason,
+                   p.id AS patient_id, p.full_name AS patient_name, p.birth_date, p.gender
+              FROM appointments a
+              JOIN patients p ON p.id = a.patient_id
+             WHERE a.doctor_id = ? AND a.starts_at BETWEEN ? AND ?';
+    $args = [$doctorId, "$date 00:00:00", "$date 23:59:59"];
+    if ($status !== '') {
+        // Статус проверяем по белому списку, а в запрос всё равно передаём параметром
+        if (!in_array($status, ['booked', 'done', 'cancelled'], true)) {
+            throw new HttpError(422, 'Неизвестный статус записи');
+        }
+        $sql .= ' AND a.status = ?';
+        $args[] = $status;
+    }
+    $rows = query($sql . ' ORDER BY a.starts_at', $args)->fetchAll();
+    return ['date' => $date, 'appointments' => $rows];
 }
 
 function appointment_by_id(int $id): array

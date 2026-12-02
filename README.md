@@ -3,7 +3,7 @@
 Веб-система записи к врачу: пациенты записываются на приём, врачи ведут медкарты, администратор управляет
 врачами, отделениями и пользователями.
 
-Стек: PHP 8 (без фреймворка), MySQL 8 / MariaDB, PDO, HTML/CSS/JavaScript.
+Стек: PHP 8 (без фреймворка), MySQL 8 / MariaDB, PDO, HTML/CSS/JavaScript, Chart.js (файл в `public/vendor/`).
 
 > Черновик. README будет дополнен: возможности, ссылка на сайт, скриншоты.
 
@@ -23,13 +23,21 @@
 | POST | `/api/appointments` | пациент: запись к врачу (транзакция) |
 | GET | `/api/appointments/my` | пациент: предстоящие записи и история |
 | PATCH | `/api/appointments/{id}/cancel` | пациент: отмена своей записи |
-| GET | `/api/appointments/today` | врач: записи на сегодня |
+| GET | `/api/appointments/doctor?date=&status=` | врач: записи за день с фильтром по статусу |
 | PATCH | `/api/patients/me` | пациент: свои контакты |
-| GET | `/api/patients/my` | врач: мои пациенты |
+| GET | `/api/patients/my?q=` | врач: мои пациенты, поиск по ФИО или ИИН |
 | GET | `/api/patients/{id}` | врач: карточка своего пациента |
 | GET | `/api/patients/{id}/records` | врач: медкарта своего пациента |
 | GET | `/api/records/my` | пациент: своя медкарта |
 | POST | `/api/records` | врач: визит с диагнозами и назначениями (транзакция) |
+| GET | `/api/users?q=&role=&status=` | админ: пользователи с поиском и фильтрами |
+| PATCH | `/api/users/{id}/block` | админ: заблокировать / разблокировать |
+| DELETE | `/api/users/{id}` | админ: удалить пользователя |
+| GET, POST | `/api/doctors/{id}`, `/api/doctors` | админ: врач с расписанием, добавить врача |
+| PATCH, DELETE | `/api/doctors/{id}` | админ: изменить / удалить врача |
+| GET, POST | `/api/departments` | отделения; админ: создать |
+| PATCH, DELETE | `/api/departments/{id}` | админ: изменить / удалить отделение |
+| GET | `/api/stats/overview?days=` | админ: статистика за 7 / 30 / 90 дней |
 
 Все POST/PATCH/DELETE требуют заголовок `X-CSRF-Token`.
 

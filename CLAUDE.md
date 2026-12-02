@@ -64,6 +64,7 @@ sql/
   seed.sql              тестовые данные (или scripts/seed.php)
 docs/
   er-diagram.png        ER-диаграмма
+  security.md           меры безопасности (таблица «угроза → защита → где в коде»)
   deploy.md             инструкция по деплою на InfinityFree
   report-kk.docx        итоговый отчёт (позже)
 config.example.php      пример настроек (в git)

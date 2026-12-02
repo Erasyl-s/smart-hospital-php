@@ -39,7 +39,7 @@
 | PATCH, DELETE | `/api/departments/{id}` | админ: изменить / удалить отделение |
 | GET | `/api/stats/overview?days=` | админ: статистика за 7 / 30 / 90 дней |
 
-Все POST/PATCH/DELETE требуют заголовок `X-CSRF-Token`.
+Все POST/PATCH/DELETE требуют заголовок `X-CSRF-Token`. Меры безопасности — [docs/security.md](docs/security.md).
 
 ## Структура
 

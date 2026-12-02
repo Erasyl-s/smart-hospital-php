@@ -112,6 +112,10 @@ function auth_login(array $params): array
     if ($login === '' || $password === '') {
         throw new HttpError(422, 'Введите логин и пароль');
     }
+    // Логинов длиннее 50 символов не бывает — не тратим на них запрос к БД и проверку пароля
+    if (mb_strlen($login) > 50 || strlen($password) > 72) {
+        throw new HttpError(401, 'Неверный логин или пароль');
+    }
 
     check_login_rate_limit($login);
 
@@ -176,7 +180,9 @@ function auth_change_password(array $params): array
     fail_if_errors($errors);
 
     query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $user['id']]);
-    return ['ok' => true];
+    // Новый id сессии: если старый кто-то украл, он больше не подойдёт
+    login_user($user);
+    return ['ok' => true, 'csrf_token' => csrf_token()];
 }
 
 // Добавляет к пользователю профиль: пациента или врача (у администратора профиля нет)

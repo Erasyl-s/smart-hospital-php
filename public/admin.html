@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Content-Security-Policy: браузер выполнит скрипты только с нашего сайта.
+       Даже если злоумышленник как-то внедрит <script> в страницу, он не запустится. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Администрирование — Smart Hospital</title>
   <link rel="stylesheet" href="/css/style.css">
   <!-- Тема и размер текста — до отрисовки страницы, чтобы не было мигания -->

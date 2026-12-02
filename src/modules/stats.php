@@ -12,8 +12,9 @@ function stats_routes(Router $router): void
 function stats_overview(array $params): array
 {
     require_role('admin');
-    // Период — только из белого списка: значение потом попадает в текст SQL как число
-    $days = (int) ($_GET['days'] ?? 30);
+    // Период — строго целое число из белого списка. Простое (int) здесь не годится:
+    // (int) '30; DROP TABLE users' даёт 30, и мусор молча принимался бы как корректное значение.
+    $days = int_in_range($_GET['days'] ?? 30, 1, 365);
     if (!in_array($days, [7, 30, 90], true)) {
         throw new HttpError(422, 'Период: 7, 30 или 90 дней');
     }

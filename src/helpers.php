@@ -29,9 +29,15 @@ function send_json(array $data, int $status = 200): never
 }
 
 // Тело запроса в формате JSON → массив. Пустое тело → пустой массив.
+const MAX_BODY_BYTES = 64 * 1024; // 64 КБ хватит с запасом даже для визита с 20 назначениями
+
 function read_json_body(): array
 {
-    $raw = file_get_contents('php://input');
+    // Ограничиваем размер: огромное тело запроса тратило бы память и время сервера
+    $raw = file_get_contents('php://input', false, null, 0, MAX_BODY_BYTES + 1);
+    if ($raw !== false && strlen($raw) > MAX_BODY_BYTES) {
+        throw new HttpError(413, 'Слишком большой запрос');
+    }
     if ($raw === '' || $raw === false) {
         return [];
     }

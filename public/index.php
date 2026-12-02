@@ -33,6 +33,8 @@ try {
     auth_routes($router);
     doctors_routes($router);
     appointments_routes($router);
+    patients_routes($router);
+    records_routes($router);
 
     send_json($router->dispatch($method, $path), http_response_code() ?: 200);
 } catch (HttpError $e) {

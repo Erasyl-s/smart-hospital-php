@@ -11,6 +11,7 @@ function auth_routes(Router $router): void
     $router->post('/api/auth/login', 'auth_login');
     $router->post('/api/auth/logout', 'auth_logout');
     $router->get('/api/auth/me', 'auth_me');
+    $router->patch('/api/auth/password', 'auth_change_password');
 }
 
 // Хеш-заглушка для входа с несуществующим логином. Проверка пароля по ней занимает
@@ -145,6 +146,32 @@ function auth_me(array $params): array
 {
     $user = require_login();
     return ['user' => user_with_profile($user), 'csrf_token' => csrf_token()];
+}
+
+// PATCH /api/auth/password — смена своего пароля (любая роль).
+// Тело: { current_password, new_password }
+function auth_change_password(array $params): array
+{
+    $user = require_login();
+    $body = read_json_body();
+    $current = is_string($body['current_password'] ?? null) ? $body['current_password'] : '';
+    $new = is_string($body['new_password'] ?? null) ? $body['new_password'] : '';
+
+    $hash = query('SELECT password_hash FROM users WHERE id = ?', [$user['id']])->fetchColumn();
+    // Текущий пароль спрашиваем, чтобы чужой человек за незаблокированным компьютером не сменил пароль
+    if (!password_verify($current, $hash)) {
+        throw new HttpError(422, 'Неверный текущий пароль', ['current_password' => 'Неверный текущий пароль']);
+    }
+    $errors = [];
+    if ($e = validate_password($new)) {
+        $errors['new_password'] = $e;
+    } elseif ($new === $current) {
+        $errors['new_password'] = 'Новый пароль должен отличаться от текущего';
+    }
+    fail_if_errors($errors);
+
+    query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $user['id']]);
+    return ['ok' => true];
 }
 
 // Добавляет к пользователю профиль: пациента или врача (у администратора профиля нет)

@@ -134,6 +134,22 @@ function require_doctor_id(): int
     return (int) $id;
 }
 
+// Проверка владельца для врача: открыть карточку и медкарту можно только «своего» пациента —
+// того, кто записывался к этому врачу или уже был у него на приёме.
+// Иначе любой врач мог бы перебором id читать медкарты всех пациентов больницы.
+function require_own_patient(int $doctorId, int $patientId): void
+{
+    $own = query(
+        'SELECT EXISTS (SELECT 1 FROM appointments WHERE doctor_id = ? AND patient_id = ?)
+             OR EXISTS (SELECT 1 FROM medical_records WHERE doctor_id = ? AND patient_id = ?)',
+        [$doctorId, $patientId, $doctorId, $patientId]
+    )->fetchColumn();
+    if (!$own) {
+        // 404, а не 403: не подтверждаем даже существование пациента с таким id
+        throw new HttpError(404, 'Пациент не найден среди ваших пациентов');
+    }
+}
+
 // ---------- CSRF ----------
 // CSRF — атака, когда чужой сайт заставляет браузер жертвы отправить запрос на наш сайт
 // (cookie сессии браузер приложит сам). Защита: каждый изменяющий запрос должен содержать

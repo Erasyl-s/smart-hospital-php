@@ -5,22 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Кабинет врача — Smart Hospital</title>
   <link rel="stylesheet" href="/css/style.css">
+  <!-- Тема и размер текста — до отрисовки страницы, чтобы не было мигания -->
   <script src="/js/theme.js"></script>
 </head>
 <body>
-  <!-- Временная страница (день 2): проверяет вход и роль, показывает шапку с кнопкой «Выйти».
-       Полноценный кабинет появится на следующих этапах. -->
   <header class="topbar">
-    <div class="brand">Smart Hospital<span>Кабинет врача</span></div>
+    <div class="brand">Smart Hospital<span id="doctor-info">Кабинет врача</span></div>
     <div class="userbox" id="userbox"></div>
   </header>
-  <main class="container">
-    <section class="card">
-      <h2>Кабинет врача</h2>
-      <p class="muted">Раздел в разработке.</p>
+
+  <main class="container grid grid-2">
+    <section class="card span-2">
+      <h2>Записи на сегодня</h2>
+      <div id="today" class="table-wrap"></div>
+    </section>
+
+    <!-- Карточка пациента: показывается по клику на пациента -->
+    <section class="card span-2 hidden" id="patient-card">
+      <div class="card-header">
+        <div id="patient-title"></div>
+        <div class="row">
+          <button class="btn" id="new-visit-btn">Запись о визите</button>
+          <button class="btn btn-outline" id="close-card-btn">Закрыть</button>
+        </div>
+      </div>
+
+      <form id="visit-form" class="hidden card" style="background:var(--surface-2);margin-bottom:16px">
+        <h3 id="visit-title">Запись о визите</h3>
+        <div id="visit-errors"></div>
+        <div class="field">
+          <label for="complaints">Жалобы</label>
+          <textarea id="complaints" maxlength="2000" placeholder="Со слов пациента"></textarea>
+        </div>
+        <label>Диагнозы (код МКБ-10 и название; первый — основной)</label>
+        <div id="diagnoses"></div>
+        <button type="button" class="btn-link small" id="add-diagnosis">+ добавить диагноз</button>
+        <label style="margin-top:12px">Назначения</label>
+        <div id="prescriptions"></div>
+        <button type="button" class="btn-link small" id="add-prescription">+ добавить назначение</button>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" type="submit">Сохранить в медкарту</button>
+          <button class="btn btn-outline" type="button" id="cancel-visit">Отмена</button>
+        </div>
+      </form>
+
+      <h3>Медкарта</h3>
+      <div id="card-records"></div>
+    </section>
+
+    <section class="card span-2">
+      <h2>Мои пациенты</h2>
+      <div id="patients" class="table-wrap"></div>
     </section>
   </main>
+
   <script src="/js/common.js"></script>
-  <script>initPage('doctor').catch(() => { /* перенаправление на вход или свою страницу */ });</script>
+  <script src="/js/doctor.js"></script>
 </body>
 </html>

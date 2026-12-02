@@ -102,6 +102,7 @@ function render(target, ...children) {
 
 const $ = (id) => document.getElementById(id);
 const empty = (text) => h('div', { class: 'empty' }, text);
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------- Уведомления ----------
 function toast(text, type = 'ok') {
@@ -192,9 +193,104 @@ function renderUserbox(user) {
   const name = user.profile?.full_name || user.login;
   render('userbox',
     displaySettingsButton(),
-    h('strong', {}, name),
+    h('button', { class: 'btn-link', title: 'Профиль и смена пароля', onclick: () => openProfile(user) },
+      h('strong', {}, name)),
     h('span', { class: 'muted' }, `· ${LABELS.role[user.role]}`),
     h('button', { class: 'btn btn-outline btn-sm', onclick: logout }, 'Выйти'));
+}
+
+// Визит из медкарты: дата, врач, жалобы, диагнозы, назначения
+function recordView(r) {
+  return h('div', { class: 'record' },
+    h('div', { class: 'row', style: 'justify-content:space-between' },
+      h('strong', {}, fmt.date(r.visit_date)),
+      h('span', { class: 'muted small' }, `${r.doctor_name}, ${r.specialty}`)),
+    r.complaints ? h('p', { class: 'small' }, h('span', { class: 'muted' }, 'Жалобы: '), r.complaints) : null,
+    h('div', {}, r.diagnoses.map((d) => h('div', {},
+      h('span', { class: 'badge badge-info' }, d.icd_code), ' ', d.title,
+      d.is_primary ? h('span', { class: 'muted small' }, ' (основной)') : null))),
+    r.prescriptions.length
+      ? h('ul', { class: 'small' }, r.prescriptions.map((p) => h('li', {}, `${p.drug} ${p.dose} — ${p.per_day} р/день, ${p.days} дн.`)))
+      : null);
+}
+
+// ---------- Окно «Профиль»: контакты (пациент) и смена пароля (все) ----------
+function field(label, attrs) {
+  const id = `pf-${attrs.name}`;
+  return h('div', { class: 'field' }, h('label', { for: id }, label), h('input', { id, ...attrs }));
+}
+
+// Отправка формы с показом ошибок под полями: ошибки сервера приходят в err.details
+function submitForm(form, fn) {
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type=submit]');
+    button.disabled = true;
+    showFieldErrors(form);
+    try {
+      await fn(Object.fromEntries(new FormData(form).entries()));
+    } catch (err) {
+      showFieldErrors(form, err.details);
+      toast(err.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+function openProfile(user) {
+  const p = user.profile;
+  const dialog = h('dialog', { class: 'profile-dialog' });
+  const close = () => { dialog.close(); dialog.remove(); };
+
+  // Контакты меняет только пациент; ФИО и ИИН — данные документа, их меняет регистратура
+  let contactsForm = null;
+  if (user.role === 'patient') {
+    contactsForm = h('form', { class: 'stack' },
+      h('h3', {}, 'Контакты'),
+      field('Телефон', { name: 'phone', type: 'tel', value: p.phone ?? '', maxlength: 20, placeholder: '+7 7__ ___ __ __' }),
+      field('Email', { name: 'email', type: 'email', value: p.email ?? '', maxlength: 100 }),
+      field('Адрес', { name: 'address', value: p.address ?? '', maxlength: 255 }),
+      h('p', { class: 'small muted' }, `ИИН ${p.iin} — это ваш логин, изменить его нельзя.`),
+      h('button', { class: 'btn', type: 'submit' }, 'Сохранить'));
+    submitForm(contactsForm, async (data) => {
+      const { patient } = await api.patch('/api/patients/me', data);
+      user.profile = patient;
+      toast('Контакты сохранены');
+    });
+  } else if (user.role === 'doctor') {
+    contactsForm = h('p', { class: 'small muted' },
+      `${p.specialty}, кабинет ${p.cabinet ?? '—'}${p.department_name ? `, ${p.department_name}` : ''}. Данные и расписание меняет администратор.`);
+  }
+
+  const passwordForm = h('form', { class: 'stack' },
+    h('h3', {}, 'Смена пароля'),
+    field('Текущий пароль', { name: 'current_password', type: 'password', required: true, autocomplete: 'current-password' }),
+    field('Новый пароль: от 8 символов, буквы и цифры', { name: 'new_password', type: 'password', required: true, minlength: 8, maxlength: 72, autocomplete: 'new-password' }),
+    field('Повторите новый пароль', { name: 'repeat_password', type: 'password', required: true, minlength: 8, maxlength: 72, autocomplete: 'new-password' }),
+    h('button', { class: 'btn', type: 'submit' }, 'Сменить пароль'));
+  submitForm(passwordForm, async ({ current_password, new_password, repeat_password }) => {
+    if (new_password !== repeat_password) {
+      const err = new Error('Новые пароли не совпадают');
+      err.details = { repeat_password: 'Пароли не совпадают' };
+      throw err;
+    }
+    await api.patch('/api/auth/password', { current_password, new_password });
+    passwordForm.reset();
+    toast('Пароль изменён');
+  });
+
+  dialog.append(
+    h('div', { class: 'card-header' },
+      h('div', {}, h('h2', { style: 'margin:0' }, 'Профиль'),
+        h('div', { class: 'small muted' }, `${LABELS.role[user.role]} · ${user.role === 'patient' ? 'ИИН' : 'логин'} ${user.login}`)),
+      h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: close }, 'Закрыть')),
+    contactsForm,
+    contactsForm ? h('hr') : null,
+    passwordForm);
+  dialog.addEventListener('cancel', close); // клавиша Esc
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 async function logout() {
